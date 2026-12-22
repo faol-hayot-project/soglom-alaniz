@@ -17,6 +17,21 @@ export interface ServerAdminStatus {
   role: 'super_admin' | 'research_admin' | 'analyst' | null;
   display_label: string | null;
   mfa_enforced: boolean;
+  auth_mode?: 'code' | 'email' | null;
+  expires_at?: string | null;
+}
+
+export interface AdminCodeLoginResult {
+  ok: boolean;
+  is_admin?: boolean;
+  admin_id?: number;
+  role?: 'super_admin' | 'research_admin' | 'analyst';
+  display_label?: string;
+  auth_mode?: 'code';
+  expires_at?: string;
+  rate_limited?: boolean;
+  not_configured?: boolean;
+  error?: string;
 }
 
 export interface AnalyticsAnswerCell {
@@ -95,9 +110,60 @@ export async function fetchServerAdminStatus(): Promise<ServerAdminStatus> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase.rpc('get_admin_status');
   if (error || !data) {
-    return { is_admin: false, role: null, display_label: null, mfa_enforced: false };
+    return {
+      is_admin: false,
+      role: null,
+      display_label: null,
+      mfa_enforced: false,
+      auth_mode: null,
+      expires_at: null,
+    };
   }
   return data as ServerAdminStatus;
+}
+
+/**
+ * Verifies the secret admin passcode strictly server-side inside PostgreSQL
+ * (bcrypt hash in private.admin_access_codes + brute-force rate limiting).
+ * Works with Supabase Email Auth completely disabled.
+ */
+export async function loginAdminWithCode(code: string): Promise<AdminCodeLoginResult> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.rpc('admin_login_with_code', {
+    p_code: code,
+  });
+  if (error) {
+    if (error.message.includes('admin_login_with_code') && error.message.includes('schema cache')) {
+      return {
+        ok: false,
+        not_configured: true,
+        error:
+          "Kod orqali kirish migratsiyasi (0006_code_only_admin_auth.sql) Supabase SQL Editor da hali ishga tushirilmagan.",
+      };
+    }
+    return { ok: false, error: `Server tekshiruvida xato: ${error.message}` };
+  }
+  return (data ?? { ok: false, error: 'Nomaʼlum server javobi' }) as AdminCodeLoginResult;
+}
+
+export async function logoutAdminSession(): Promise<void> {
+  const supabase = getSupabaseClient();
+  await supabase.rpc('admin_logout_session');
+}
+
+export async function rotateAdminAccessCode(
+  currentCode: string,
+  newCode: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.rpc('admin_rotate_access_code', {
+    p_current_code: currentCode,
+    p_new_code: newCode,
+  });
+  if (error) {
+    return { ok: false, error: `Kodni yangilashda xato: ${error.message}` };
+  }
+  return (data ?? { ok: false, error: 'Nomaʼlum javob' }) as { ok: boolean; error?: string };
 }
 
 export async function fetchAdminAnalyticsDataset(

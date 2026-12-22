@@ -15,6 +15,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAdminStatus } from '@/features/admin/AdminGuard';
+import { logoutAdminSession } from '@/features/admin/adminApi';
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Umumiy tahlil va filtrlar', icon: BarChart3, end: true },
@@ -32,6 +33,11 @@ export function AdminLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   async function handleLogout() {
+    try {
+      await logoutAdminSession();
+    } catch {
+      // Continue client sign-out even if RPC fails
+    }
     await signOut();
     navigate('/admin/login', { replace: true });
   }

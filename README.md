@@ -51,6 +51,7 @@ npm run test:rls     # Jonli Supabase RLS izolyatsiya testlari (User A vs User B
    - `supabase/migrations/0003_seed_methodology_v1.sql` — faqat v1.0 metodika seed (20 savol, 122 variant, Q10 yosh jadvali, 24 tavsiya, 17 reja shabloni)
    - `supabase/migrations/0004_fix_rls_and_backend_rpcs.sql` — backend scoring engine, 7/30 kunlik reja generatori, admin metodika nashri, ilmiy dataset, hisobot generatori, rate limiting
    - `supabase/migrations/0005_scheduled_reports_cron.sql` — *(ixtiyoriy)* `pg_cron` kengaytmasini yoqgach kunlik/haftalik/oylik/choraklik/yillik avtomatik hisobot jadvalini yoqadi
+   - `supabase/migrations/0006_code_only_admin_auth.sql` — Email Auth o'chiq bo'lganda ham faqat maxfiy kod (parol) bilan server-tomonda bcrypt orqali admin kirishini ta'minlaydi
 3. *(Ixtiyoriy — Edge Functions deploy):*
    ```bash
    supabase functions deploy score-session
@@ -60,21 +61,18 @@ npm run test:rls     # Jonli Supabase RLS izolyatsiya testlari (User A vs User B
 
 ---
 
-## 3. Birinchi Administratorni yaratish
+## 3. Administrator kirish kodini (parolini) o'rnatish
 
-Administrator huquqlari **hech qachon** frontenddan yoki `user_metadata` dan berilmaydi — faqat PostgreSQL `public.admin_users` jadvali orqali server tomonida tekshiriladi:
+Administrator huquqlari **hech qachon** frontenddan yoki `user_metadata` dan berilmaydi va Email Auth talab qilmaydi — kod bcrypt shifrlash bilan `private.admin_access_codes` jadvalida saqlanadi va server tomonida (`public.admin_login_with_code`) tekshiriladi:
 
-1. Supabase Dashboard → **Authentication → Users → Add user → Create new user** orqali email sifatida **`admin@soglom.uz`** va parol sifatida o'zingiz xohlagan **maxfiy admin kodini** kiriting (`Auto Confirm User` ni belgilang).
-2. **SQL Editor** da quyidagi so'rovni ishga tushiring:
+1. Supabase Dashboard → **SQL Editor** da `0006_code_only_admin_auth.sql` migratsiyasini ishga tushiring.
+2. O'zingiz tanlagan kamida 6 belgili maxfiy kodni o'rnating:
 
 ```sql
-INSERT INTO public.admin_users (auth_user_id, role, display_label, is_active, mfa_enforced)
-SELECT id, 'super_admin', 'Bosh Administrator', true, true
-FROM auth.users
-WHERE email = 'admin@soglom.uz';
+SELECT private.set_admin_access_code('SIZNING_MAXFIY_KODINGIZ');
 ```
 
-3. `/admin/login` sahifasini ochib, login/email kiritmasdan **faqat o'sha maxfiy admin kodini** terib kiring (va xohlasangiz `/admin/security` da TOTP MFA ni yoqing).
+3. Saytdagi **«Admin»** tugmasini (`/admin/login`) bosib, email/login kiritmasdan **faqat o'sha maxfiy kodni** terib kiring (keyinchalik `/admin/security` sahifasidan kodni almashtirishingiz mumkin).
 
 ---
 

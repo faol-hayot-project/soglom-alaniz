@@ -58,4 +58,17 @@ describe('Phase 2 — SQL migration static integrity', () => {
     expect(m3).toContain('"15-18"');
     expect(m3).toContain('"60+"');
   });
+
+  it('locks down code-only admin auth tables in private schema with bcrypt and rate limiting', () => {
+    const m6 = fs.readFileSync(path.join(migrationDir, '0006_code_only_admin_auth.sql'), 'utf8');
+    expect(m6).toContain('ALTER TABLE private.admin_access_codes ENABLE ROW LEVEL SECURITY;');
+    expect(m6).toContain('ALTER TABLE private.admin_code_sessions ENABLE ROW LEVEL SECURITY;');
+    expect(m6).toContain('REVOKE ALL ON TABLE private.admin_access_codes FROM PUBLIC, anon, authenticated;');
+    expect(m6).toContain('REVOKE ALL ON TABLE private.admin_code_sessions FROM PUBLIC, anon, authenticated;');
+    expect(m6).toContain('extensions.crypt(');
+    expect(m6).toContain('private.check_rate_limit(');
+    expect(m6).toContain('public.admin_login_with_code(p_code text)');
+    expect(m6).toContain('public.admin_logout_session()');
+    expect(m6).toContain('public.admin_rotate_access_code(');
+  });
 });

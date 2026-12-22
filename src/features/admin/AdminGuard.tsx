@@ -42,16 +42,24 @@ export function AdminGuard({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Check Supabase MFA AAL level if user has enrolled a TOTP factor
-        const supabase = getSupabaseClient();
-        const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (
-          !cancelled &&
-          aalData &&
-          aalData.nextLevel === 'aal2' &&
-          aalData.currentLevel !== 'aal2'
-        ) {
-          setNeedsMfa(true);
+        // Check Supabase MFA AAL level only for email-based accounts with enrolled TOTP
+        if (serverStatus.auth_mode !== 'code') {
+          try {
+            const supabase = getSupabaseClient();
+            const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (
+              !cancelled &&
+              aalData &&
+              aalData.nextLevel === 'aal2' &&
+              aalData.currentLevel !== 'aal2'
+            ) {
+              setNeedsMfa(true);
+            } else {
+              setNeedsMfa(false);
+            }
+          } catch {
+            if (!cancelled) setNeedsMfa(false);
+          }
         } else {
           setNeedsMfa(false);
         }
