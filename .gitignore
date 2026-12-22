@@ -20,3 +20,6 @@ Thumbs.db
 # Supabase local temp
 supabase/.temp/
 supabase/.branches/
+
+# Vercel local link metadata
+.vercel
