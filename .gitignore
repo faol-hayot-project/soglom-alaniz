@@ -1,0 +1,22 @@
+# Dependencies & local caches
+node_modules/
+.npm-cache/
+.npmrc
+
+# Build output
+dist/
+dist-ssr/
+
+# Local environment files (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Supabase local temp
+supabase/.temp/
+supabase/.branches/
